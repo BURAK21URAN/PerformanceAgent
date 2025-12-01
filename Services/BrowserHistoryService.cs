@@ -584,78 +584,84 @@ namespace WorkerService1.Services
 
         private Task SetupChromeMonitoringAsync()
         {
-            var historyPath = FindChromeHistoryPath();
+            var userDataPath = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                @"Google\Chrome\User Data");
 
-            if (historyPath == null)
+            if (!Directory.Exists(userDataPath))
             {
-                _logger.LogDebug("Chrome not found or history file not accessible");
+                _logger.LogDebug("Chrome User Data directory not found");
                 return Task.CompletedTask;
             }
 
-            SetupBrowserWatcher("Chrome", historyPath, BrowserType.Chromium);
-            _logger.LogInformation("✅ Chrome real-time monitoring started: {Path}", Path.GetDirectoryName(historyPath));
-            return Task.CompletedTask;
-        }
-
-        private static string? FindChromeHistoryPath()
-        {
-            var possiblePaths = new[]
-            {
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    @"Google\Chrome\User Data\Default\History"),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    @"Google\Chrome\User Data\Profile 1\History"),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    @"Google\Chrome\User Data\Profile 2\History")
-            };
-
-            foreach (var path in possiblePaths)
-            {
-                if (File.Exists(path))
+            // Tüm profilleri tara (Default, Profile 1, Profile 2, vb.)
+            var profileDirs = Directory.GetDirectories(userDataPath)
+                .Where(d =>
                 {
-                    return path;
+                    var name = Path.GetFileName(d);
+                    return name == "Default" || name.StartsWith("Profile ");
+                })
+                .ToList();
+
+            if (profileDirs.Count == 0)
+            {
+                _logger.LogDebug("No Chrome profiles found");
+                return Task.CompletedTask;
+            }
+
+            foreach (var profileDir in profileDirs)
+            {
+                var historyPath = Path.Combine(profileDir, "History");
+                if (File.Exists(historyPath))
+                {
+                    var profileName = Path.GetFileName(profileDir);
+                    SetupBrowserWatcher($"Chrome-{profileName}", historyPath, BrowserType.Chromium);
+                    _logger.LogInformation("✅ Chrome profile monitoring started: {Profile}", profileName);
                 }
             }
 
-            return null;
+            return Task.CompletedTask;
         }
 
         private Task SetupEdgeMonitoringAsync()
         {
-            var historyPath = FindEdgeHistoryPath();
+            var userDataPath = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                @"Microsoft\Edge\User Data");
 
-            if (historyPath == null)
+            if (!Directory.Exists(userDataPath))
             {
-                _logger.LogDebug("Edge not found or history file not accessible");
+                _logger.LogDebug("Edge User Data directory not found");
                 return Task.CompletedTask;
             }
 
-            SetupBrowserWatcher("Edge", historyPath, BrowserType.Chromium);
-            _logger.LogInformation("✅ Edge real-time monitoring started: {Path}", Path.GetDirectoryName(historyPath));
-            return Task.CompletedTask;
-        }
-
-        private static string? FindEdgeHistoryPath()
-        {
-            var possiblePaths = new[]
-            {
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    @"Microsoft\Edge\User Data\Default\History"),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    @"Microsoft\Edge\User Data\Profile 1\History"),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    @"Microsoft\Edge\User Data\Profile 2\History")
-            };
-
-            foreach (var path in possiblePaths)
-            {
-                if (File.Exists(path))
+            // Tüm profilleri tara (Default, Profile 1, Profile 2, vb.)
+            var profileDirs = Directory.GetDirectories(userDataPath)
+                .Where(d =>
                 {
-                    return path;
+                    var name = Path.GetFileName(d);
+                    return name == "Default" || name.StartsWith("Profile ");
+                })
+                .ToList();
+
+            if (profileDirs.Count == 0)
+            {
+                _logger.LogDebug("No Edge profiles found");
+                return Task.CompletedTask;
+            }
+
+            foreach (var profileDir in profileDirs)
+            {
+                var historyPath = Path.Combine(profileDir, "History");
+                if (File.Exists(historyPath))
+                {
+                    var profileName = Path.GetFileName(profileDir);
+                    SetupBrowserWatcher($"Edge-{profileName}", historyPath, BrowserType.Chromium);
+                    _logger.LogInformation("✅ Edge profile monitoring started: {Profile}", profileName);
                 }
             }
 
-            return null;
+            return Task.CompletedTask;
         }
 
         private Task SetupFirefoxMonitoringAsync()
@@ -685,81 +691,75 @@ namespace WorkerService1.Services
 
         private Task SetupOperaMonitoringAsync()
         {
-            var historyPath = FindOperaHistoryPath();
+            var operaRootPath = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                @"Opera Software");
 
-            if (historyPath == null)
+            if (!Directory.Exists(operaRootPath))
             {
-                _logger.LogDebug("Opera not found or history file not accessible");
+                _logger.LogDebug("Opera Software directory not found");
                 return Task.CompletedTask;
             }
 
-            SetupBrowserWatcher("Opera", historyPath, BrowserType.Chromium);
-            _logger.LogInformation("✅ Opera real-time monitoring started: {Path}", Path.GetDirectoryName(historyPath));
-            return Task.CompletedTask;
-        }
+            // Opera varyantlarını tara (Opera Stable, Opera GX Stable, Opera Next)
+            var operaVariants = new[] { "Opera Stable", "Opera GX Stable", "Opera Next" };
 
-        private static string? FindOperaHistoryPath()
-        {
-            var possiblePaths = new[]
+            foreach (var variant in operaVariants)
             {
-                // Opera Stable
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                    @"Opera Software\Opera Stable\History"),
-                // Opera GX
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                    @"Opera Software\Opera GX Stable\History"),
-                // Opera Beta
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                    @"Opera Software\Opera Next\History")
-            };
+                var variantPath = Path.Combine(operaRootPath, variant);
+                if (!Directory.Exists(variantPath))
+                    continue;
 
-            foreach (var path in possiblePaths)
-            {
-                if (File.Exists(path))
+                var historyPath = Path.Combine(variantPath, "History");
+                if (File.Exists(historyPath))
                 {
-                    return path;
+                    SetupBrowserWatcher($"Opera-{variant}", historyPath, BrowserType.Chromium);
+                    _logger.LogInformation("✅ Opera monitoring started: {Variant}", variant);
                 }
             }
 
-            return null;
+            return Task.CompletedTask;
         }
 
         private Task SetupBraveMonitoringAsync()
         {
-            var historyPath = FindBraveHistoryPath();
+            var userDataPath = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                @"BraveSoftware\Brave-Browser\User Data");
 
-            if (historyPath == null)
+            if (!Directory.Exists(userDataPath))
             {
-                _logger.LogDebug("Brave not found or history file not accessible");
+                _logger.LogDebug("Brave User Data directory not found");
                 return Task.CompletedTask;
             }
 
-            SetupBrowserWatcher("Brave", historyPath, BrowserType.Chromium);
-            _logger.LogInformation("✅ Brave real-time monitoring started: {Path}", Path.GetDirectoryName(historyPath));
-            return Task.CompletedTask;
-        }
-
-        private static string? FindBraveHistoryPath()
-        {
-            var possiblePaths = new[]
-            {
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    @"BraveSoftware\Brave-Browser\User Data\Default\History"),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    @"BraveSoftware\Brave-Browser\User Data\Profile 1\History"),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    @"BraveSoftware\Brave-Browser\User Data\Profile 2\History")
-            };
-
-            foreach (var path in possiblePaths)
-            {
-                if (File.Exists(path))
+            // Tüm profilleri tara (Default, Profile 1, Profile 2, vb.)
+            var profileDirs = Directory.GetDirectories(userDataPath)
+                .Where(d =>
                 {
-                    return path;
+                    var name = Path.GetFileName(d);
+                    return name == "Default" || name.StartsWith("Profile ");
+                })
+                .ToList();
+
+            if (profileDirs.Count == 0)
+            {
+                _logger.LogDebug("No Brave profiles found");
+                return Task.CompletedTask;
+            }
+
+            foreach (var profileDir in profileDirs)
+            {
+                var historyPath = Path.Combine(profileDir, "History");
+                if (File.Exists(historyPath))
+                {
+                    var profileName = Path.GetFileName(profileDir);
+                    SetupBrowserWatcher($"Brave-{profileName}", historyPath, BrowserType.Chromium);
+                    _logger.LogInformation("✅ Brave profile monitoring started: {Profile}", profileName);
                 }
             }
 
-            return null;
+            return Task.CompletedTask;
         }
 
         private void SetupBrowserWatcher(string browserName, string dbPath, BrowserType browserType)

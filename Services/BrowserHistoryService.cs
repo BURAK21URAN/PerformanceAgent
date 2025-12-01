@@ -30,12 +30,12 @@ namespace WorkerService1.Services
         private readonly string _username; // Kullanıcı adı
         private readonly string _domain; // Domain adı
         private readonly BrowserHistoryMonitoringOptions _monitoringOptions; // Monitoring yapılandırması
-        private readonly Dictionary<string, BrowserWatcher> _watchers = new(); // Browser watcher'lar
+        private readonly Dictionary<string, BrowserWatcher> _watchers = []; // Browser watcher'lar
         private readonly ActivityDatabaseService _databaseService; // SQLite veritabanı servisi
 
         // Optimizasyon: In-memory duplicate cache (100x daha hızlı)
         private readonly ConcurrentDictionary<string, DateTime> _urlCache = new();
-        private Timer? _cacheCleanupTimer;
+        private readonly Timer? _cacheCleanupTimer;
 
         // Optimizasyon: Cached configuration values
         private readonly int _debounceDelayMs;
@@ -137,12 +137,12 @@ namespace WorkerService1.Services
         /// </summary>
         /// <param name="ct">İptal token'ı</param>
         /// <returns>Toplanan tarayıcı geçmişi girişleri</returns>
-        public async Task<List<BrowserHistoryEntry>> CollectBrowserHistoryAsync(CancellationToken ct)
+        public async Task<List<BrowserHistoryEntry>> CollectBrowserHistoryAsync()
         {
             // ⚠️ DEPRECATED: Bu metod artık kullanılmıyor (Real-time monitoring aktif)
             await Task.CompletedTask; // async uyumluluğu için
             _logger.LogWarning("CollectBrowserHistoryAsync is deprecated and not used");
-            return new List<BrowserHistoryEntry>();
+            return [];
 
             /* DEPRECATED CODE - Batch collection removed
             var aggregated = new List<BrowserHistoryEntry>();
@@ -209,7 +209,7 @@ namespace WorkerService1.Services
         /// <summary>
         /// Persist collected browser history to disk with summary metadata.
         /// </summary>
-        public async Task SaveBrowserHistoryAsync(IEnumerable<BrowserHistoryEntry> history, Guid runId, CancellationToken ct)
+        public async Task SaveBrowserHistoryAsync()
         {
             // ⚠️ DEPRECATED: Bu metod artık kullanılmıyor (Real-time monitoring aktif)
             await Task.CompletedTask;
@@ -254,11 +254,11 @@ namespace WorkerService1.Services
             */
         }
 
-        private async Task<List<BrowserHistoryEntry>> GetChromeHistoryAsync(CancellationToken ct)
+        private static async Task<List<BrowserHistoryEntry>> GetChromeHistoryAsync()
         {
             // ⚠️ DEPRECATED: Batch collection için kullanılıyordu (artık kullanılmıyor)
             await Task.CompletedTask;
-            return new List<BrowserHistoryEntry>();
+            return [];
             /*
             var history = new List<BrowserHistoryEntry>();
             var chromePath = Path.Combine(
@@ -349,11 +349,11 @@ namespace WorkerService1.Services
             */
         }
 
-        private async Task<List<BrowserHistoryEntry>> GetEdgeHistoryAsync(CancellationToken ct)
+        private static async Task<List<BrowserHistoryEntry>> GetEdgeHistoryAsync()
         {
             // ⚠️ DEPRECATED: Batch collection için kullanılıyordu (artık kullanılmıyor)
             await Task.CompletedTask;
-            return new List<BrowserHistoryEntry>();
+            return [];
             /*
             var history = new List<BrowserHistoryEntry>();
             var edgePath = Path.Combine(
@@ -444,11 +444,11 @@ namespace WorkerService1.Services
             */
         }
 
-        private async Task<List<BrowserHistoryEntry>> GetFirefoxHistoryAsync(CancellationToken ct)
+        private static async Task<List<BrowserHistoryEntry>> GetFirefoxHistoryAsync()
         {
             // ⚠️ DEPRECATED: Batch collection için kullanılıyordu (artık kullanılmıyor)
             await Task.CompletedTask;
-            return new List<BrowserHistoryEntry>();
+            return [];
             /*
             var history = new List<BrowserHistoryEntry>();
             var profilesRoot = Path.Combine(
@@ -597,7 +597,7 @@ namespace WorkerService1.Services
             return Task.CompletedTask;
         }
 
-        private string? FindChromeHistoryPath()
+        private static string? FindChromeHistoryPath()
         {
             var possiblePaths = new[]
             {
@@ -635,7 +635,7 @@ namespace WorkerService1.Services
             return Task.CompletedTask;
         }
 
-        private string? FindEdgeHistoryPath()
+        private static string? FindEdgeHistoryPath()
         {
             var possiblePaths = new[]
             {
@@ -698,7 +698,7 @@ namespace WorkerService1.Services
             return Task.CompletedTask;
         }
 
-        private string? FindOperaHistoryPath()
+        private static string? FindOperaHistoryPath()
         {
             var possiblePaths = new[]
             {
@@ -739,7 +739,7 @@ namespace WorkerService1.Services
             return Task.CompletedTask;
         }
 
-        private string? FindBraveHistoryPath()
+        private static string? FindBraveHistoryPath()
         {
             var possiblePaths = new[]
             {
@@ -921,12 +921,12 @@ namespace WorkerService1.Services
                 sb.Append("\"activity_type\":\"").Append(activity.ActivityType).Append("\",");
                 sb.Append("\"start\":\"").Append(activity.StartTimeUtc.ToString("O")).Append("\",");
                 sb.Append("\"end\":\"").Append(activity.EndTimeUtc.ToString("O")).Append("\",");
-                sb.Append("\"duration_ms\":").Append(activity.DurationMs).Append(",");
+                sb.Append("\"duration_ms\":").Append(activity.DurationMs).Append(',');
                 sb.Append("\"process\":\"").Append(JsonEncodedText.Encode(activity.ProcessName).Value).Append("\",");
-                sb.Append("\"title\":").Append(activity.Title != null ? $"\"{JsonEncodedText.Encode(activity.Title).Value}\"" : "null").Append(",");
+                sb.Append("\"title\":").Append(activity.Title != null ? $"\"{JsonEncodedText.Encode(activity.Title).Value}\"" : "null").Append(',');
                 sb.Append("\"username\":\"").Append(activity.Username).Append("\",");
                 sb.Append("\"domain\":\"").Append(activity.Domain).Append("\",");
-                sb.Append("\"url\":").Append(activity.Url != null ? $"\"{JsonEncodedText.Encode(activity.Url).Value}\"" : "null").Append(",");
+                sb.Append("\"url\":").Append(activity.Url != null ? $"\"{JsonEncodedText.Encode(activity.Url).Value}\"" : "null").Append(',');
                 sb.Append("\"browser\":").Append(activity.Browser != null ? $"\"{activity.Browser}\"" : "null");
                 sb.Append("}\n");
 
